@@ -15,9 +15,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument('--ocr', action='store_true', help='Enable optional OCR for image-only PDFs')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    rows = process(args.files)
+    rows = process(args.files, enable_ocr=args.ocr)
     totals = {}
     for row in rows:
         if row["status"] == "accepted":
