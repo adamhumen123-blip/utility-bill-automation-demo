@@ -1,0 +1,3 @@
+# Real-world validation protocol
+
+Obtain at least 50 authorized anonymized bills, spanning electricity, gas and water, multiple providers and text/scanned layouts. Keep files outside GitHub. Record ground truth independently for provider, account, billing period, amount, currency and due date. Run the same frozen version against all files. Report exact field matches divided by all expected fields, accepted-record precision, review rate and silent financial error count. Include failed and unsupported inputs in denominators. Separate OCR and text PDF results. Proposed targets: amount accuracy 99%, account and due date 98%, zero silent financial errors on the dataset. Do not claim targets achieved until measured.
