@@ -58,7 +58,7 @@ def parse(text):
     record["status"] = "review" if issues else "accepted"
     return record
 
-def process(paths):
+def process(paths, *, enable_ocr=False):
     records, hashes, identities = [], set(), {}
     for index, path in enumerate(paths, 1):
         row = {"source_id": index}
@@ -69,7 +69,15 @@ def process(paths):
             if not path.is_file():
                 raise ValueError("Not a regular file")
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            row.update(parse(read_bill(path)))
+            raw = read_bill(path)
+            used_ocr = enable_ocr and path.suffix.lower() == ".pdf" and not raw.strip()
+            if used_ocr:
+                from .ocr import extract_scanned_pdf
+                raw = extract_scanned_pdf(path)
+            row.update(parse(raw))
+            if used_ocr:
+                row["status"] = "review"
+                row["issues"].append("ocr_manual_verification_required")
             if digest in hashes:
                 row["status"] = "duplicate"
                 row["issues"].append("identical_file")
