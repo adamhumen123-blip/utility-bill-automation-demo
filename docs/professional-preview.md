@@ -1,0 +1,12 @@
+# Professional processing preview
+
+This independent local pipeline avoids the incomplete legacy portal runner. It supports explicitly labelled English TXT and text-based PDF bills. It does not yet support OCR, arbitrary layouts, authenticated portals or Agensi execution.
+
+Install pdfplumber for PDF support. Run from the repository root:
+
+    python -m professional.cli sample_bill.txt --output new-report
+    python -m unittest discover -s tests -v
+
+The output directory must not already contain bills.csv or summary.json. Exit code 2 indicates review is required. Only accepted records contribute to totals, separated by currency. Dollar signs alone are ambiguous. Review all extracted records before financial use. Reports contain account identifiers: store them securely and never commit customer bills or reports.
+
+This is a development preview, not a validated commercial release. The existing demo and legacy entry point remain unchanged.
