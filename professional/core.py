@@ -27,14 +27,14 @@ def parse(text):
               "currency": "Currency", "due_date": "Due Date", "usage": "Usage"}
     record, issues = {}, []
     for key, label in labels.items():
-        values = set(v.strip() for v in re.findall(r"(?im)^\s*(?:" + label + r"):[ \t]*([^\r\n]+)", text))
+        values = set(v.strip() for v in re.findall(r"(?im)^[ \t]*(?:" + label + r"):[ \t]*([^\r\n]+)", text))
         record[key] = next(iter(values)) if len(values) == 1 else ""
         if len(values) > 1:
             issues.append("ambiguous_" + key)
     amount = record["amount"]
     match = re.fullmatch(r"(?:(USD|EUR|GBP|PKR)\s*|([$€£])\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)", amount)
     record["amount"] = ""
-    if match:
+    if match and len(match.group(3)) <= 24:
         code, symbol, number = match.groups()
         inferred = code or {"€":"EUR","£":"GBP"}.get(symbol, "")
         explicit = record["currency"].upper()
@@ -66,6 +66,8 @@ def process(paths):
             path = Path(path)
             if path.stat().st_size > MAX_BYTES:
                 raise ValueError("oversize")
+            if not path.is_file():
+                raise ValueError("Not a regular file")
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             row.update(parse(read_bill(path)))
             if digest in hashes:
@@ -75,7 +77,7 @@ def process(paths):
                 key = tuple(row[k].casefold() for k in ("provider","account","period"))
                 previous = identities.get(key)
                 if previous is not None:
-                    if all(previous[k] == row[k] for k in ("amount","currency","due_date","usage")):
+                    if previous["status"] == "accepted" and all(previous[k] == row[k] for k in ("amount","currency","due_date","usage")):
                         row["status"] = "duplicate"
                         row["issues"].append("matching_bill")
                     else:
