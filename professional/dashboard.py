@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 from professional.core import process, MAX_BYTES
 from professional.excel import export_workbook
+from professional.analytics import analyze
 
 st.set_page_config(page_title="Utility Bill Automation", layout="wide")
 st.title("Utility Bill Automation")
@@ -29,6 +30,14 @@ if "result" in st.session_state:
     for col,status in zip(cols,("accepted","review","duplicate")):
         col.metric(status.title(),sum(r["status"]==status for r in rows))
     st.dataframe(rows,use_container_width=True)
+    insights = analyze(rows)
+    st.subheader("Monthly accepted expenditure")
+    for currency in sorted({r["currency"] for r in insights["monthly"]}):
+        points = {r["month"]: float(r["amount"]) for r in insights["monthly"] if r["currency"] == currency}
+        st.caption(currency)
+        st.bar_chart(points)
+    st.subheader("Potential billing anomalies")
+    st.dataframe(insights["alerts"], use_container_width=True)
     st.download_button("Download Excel report",data,"report.xlsx",mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     if st.button("Clear results"):
         del st.session_state["result"]
