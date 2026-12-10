@@ -5,6 +5,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 from .core import process
+from .excel import export_workbook
 
 def safe_cell(value):
     value = str(value)
@@ -31,6 +32,7 @@ def main():
     with (args.output / "summary.json").open("x", encoding="utf-8") as stream:
         json.dump({"counts": {s: sum(r["status"] == s for r in rows) for s in ("accepted","review","duplicate")},
                    "totals": {k: str(v) for k,v in totals.items()}}, stream, indent=2)
+    export_workbook(rows, args.output / "report.xlsx")
     return 2 if any(r["status"] == "review" for r in rows) else 0
 
 if __name__ == "__main__":
