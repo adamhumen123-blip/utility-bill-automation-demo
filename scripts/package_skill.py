@@ -11,7 +11,10 @@ EXPECTED = {"SKILL.md", "references/review-rules.md", "references/example-sessio
 
 
 def build(destination):
-    files = sorted(p for p in PACKAGE.rglob("*") if p.is_file())
+    files = sorted(
+        (p for p in PACKAGE.rglob("*") if p.is_file()),
+        key=lambda p: p.relative_to(PACKAGE).as_posix(),
+    )
     names = {p.relative_to(PACKAGE).as_posix() for p in files}
     if names != EXPECTED or any(p.is_symlink() for p in PACKAGE.rglob("*")):
         raise ValueError("Unexpected or symlinked package files")
