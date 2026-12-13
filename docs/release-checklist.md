@@ -1,4 +1,4 @@
-# Release validation — 2026-12-14
+# Release validation â€” 2026-12-14
 
 Release candidate 1.0.0, proposed one-time marketplace price USD 19. No submission, publication, payout configuration or main-branch modification is authorized.
 
@@ -13,7 +13,10 @@ Release candidate 1.0.0, proposed one-time marketplace price USD 19. No submissi
 - [x] Version-pinned validation constraints and CI installation path.
 - [x] Skill frontmatter validator passed; deterministic ZIP integrity and file hashes tested.
 - [x] Packaging checked against official Agensi packaging and FAQ documentation; four text files only, no dependencies or executables.
-- [ ] Linux CI real OCR and dependency audit result (see branch Actions run).
+- [x] Linux Python 3.12 CI: all 32 tests passed, including real OCR with Tesseract 5.5.0; dependency audit, Bandit and offline package build passed.
+
+Validated code commit: c6803a3c083cc4141c9e05fcdbb979b8c89f9c04. CI: https://github.com/adamhumen123-blip/utility-bill-automation-demo/actions/runs/49152732728
+
 - [ ] Representative authorized real-provider accuracy benchmark; no such dataset was supplied.
 - [ ] Full manual browser upload/download acceptance with customer-approved data.
 - [ ] Agensi name availability, platform security scan and reviewer acceptance; these require separately authorized submission.
