@@ -25,7 +25,12 @@ def build(destination):
     if len(payload) > 100 or sum(len(f["content"].encode()) for f in payload) > 5_000_000:
         raise ValueError("Agent upload limits exceeded")
     destination.mkdir(parents=True, exist_ok=True)
-    archive = destination / "utility-bill-automation-pro-1.0.0.zip"
+    version = listing["version"]
+    if not all(part.isascii() and part.isdecimal() for part in version.split(".")) or len(version.split(".")) != 3:
+        raise ValueError("Expected a three-part numeric listing version")
+    if f'  version: "{version}"' not in entry.split("---", 2)[1].splitlines():
+        raise ValueError("Skill frontmatter and listing versions must match")
+    archive = destination / f"utility-bill-automation-pro-{version}.zip"
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
         for item in payload:
             info = zipfile.ZipInfo(item["path"], date_time=(2026, 1, 1, 0, 0, 0))

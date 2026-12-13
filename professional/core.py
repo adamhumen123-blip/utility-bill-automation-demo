@@ -7,6 +7,8 @@ import hashlib
 from .analytics import month_key
 
 MAX_BYTES = 20 * 1024 * 1024
+CURRENCIES = {"USD", "EUR", "GBP", "PKR", "CAD", "AUD", "NZD"}
+INVALID_XML_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 def read_bill(path):
     path = Path(path)
@@ -32,13 +34,18 @@ def parse(text):
         record[key] = next(iter(values)) if len(values) == 1 else ""
         if len(values) > 1:
             issues.append("ambiguous_" + key)
+        if INVALID_XML_TEXT.search(record[key]) or len(record[key]) > 4096:
+            issues.append("invalid_" + key + "_text")
+            record[key] = INVALID_XML_TEXT.sub("\ufffd", record[key])[:4096]
     amount = record["amount"]
-    match = re.fullmatch(r"(?:(USD|EUR|GBP|PKR)\s*|([$€£])\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)", amount)
+    match = re.fullmatch(r"(?:([A-Za-z]{3})\s*|([$€£])\s*)?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?)", amount)
     record["amount"] = ""
     if match and len(match.group(3)) <= 24:
         code, symbol, number = match.groups()
-        inferred = code or {"€":"EUR","£":"GBP"}.get(symbol, "")
+        inferred = code.upper() if code else {"€":"EUR","£":"GBP"}.get(symbol, "")
         explicit = record["currency"].upper()
+        if code and inferred not in CURRENCIES:
+            issues.append("unknown_currency")
         if symbol == "$" and explicit not in {"USD", "CAD", "AUD", "NZD"}:
             issues.append("ambiguous_dollar_currency")
         if inferred and explicit and inferred != explicit:
@@ -47,13 +54,15 @@ def parse(text):
         record["amount"] = str(Decimal(number.replace(",", "")).quantize(Decimal("0.01")))
     else:
         issues.append("invalid_amount")
-    if record["currency"] not in {"USD","EUR","GBP","PKR","CAD","AUD","NZD"}:
+    if record["currency"] not in CURRENCIES:
         issues.append("unknown_currency")
     for key in ("provider","account","period","due_date"):
         if not record[key]:
             issues.append("missing_" + key)
     if record["due_date"]:
         try:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", record["due_date"]):
+                raise ValueError("Expected YYYY-MM-DD")
             record["due_date"] = date.fromisoformat(record["due_date"]).isoformat()
         except ValueError:
             issues.append("invalid_due_date")

@@ -46,7 +46,13 @@ def write_reports(files, output, *, enable_ocr=False):
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: safe_cell("; ".join(row[k]) if k == "issues" else row.get(k,"")) for k in fields})
+            # The parser produces a canonical decimal, so a negative credit stays numeric.
+            writer.writerow({
+                k: row.get(k, "") if k == "amount" else safe_cell(
+                    "; ".join(row[k]) if k == "issues" else row.get(k, "")
+                )
+                for k in fields
+            })
     with (output / "summary.json").open("x", encoding="utf-8") as stream:
         json.dump({"counts": {s: sum(r["status"] == s for r in rows) for s in ("accepted","review","duplicate")},
                    "totals": {k: str(v) for k,v in totals.items()}, "analytics": analyze(rows)}, stream, indent=2)

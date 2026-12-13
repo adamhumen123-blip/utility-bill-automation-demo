@@ -1,16 +1,17 @@
 {
   "name": "Utility Bill Automation Pro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "pricing_type": "paid",
   "price": 19,
-  "summary": "Reconcile utility bills with source references, duplicate checks and currency-separated totals.",
+  "summary": "Guide your AI agent through utility bill reconciliation, with source references, a review queue and a total for each currency.",
+  "description": "Bring your English-language utility bill text to your connected agent. Utility Bill Automation Pro guides it to extract the amount due, retain the source, group copies and conflicting bills, and calculate accepted totals by currency. Use the review queue to see which details need checking before closeout. The package contains Markdown instructions, references and a report template. Pasted text is the baseline. Attachments, OCR and downloadable reports depend on your agent and host.",
   "features": [
     "Extract billing fields and preserve source references",
-    "Detect duplicates and exclude conflicting bills from accepted totals",
+    "Identify copies and place unresolved bill groups in a review queue",
     "Prepare review queues, monthly summaries and explainable anomaly flags",
     "Export spreadsheet-safe reports when the host supports file creation"
   ],
-  "compatibility_note": "Instruction-based skill. Requires an agent that reads supplied text; PDF reading, OCR and file export depend on the host. The optional Python dashboard is not included.",
+  "compatibility_note": "Use through a connected Agensi agent. Pasted bill text supports in-chat reconciliation. PDF reading, OCR and downloadable exports require host support.",
   "known_limitations": "English bills; no validated real-provider accuracy, portal login, currency conversion or bill payment. OCR values need manual verification.",
   "permissions": {
     "tools": ["file_read", "file_write"],

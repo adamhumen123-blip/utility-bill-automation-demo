@@ -1,8 +1,9 @@
 """Create a local workbook with review and currency summary sheets."""
 from decimal import Decimal
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
+from .core import INVALID_XML_TEXT
 
 def export_workbook(rows, path):
     wb = Workbook()
@@ -22,6 +23,8 @@ def export_workbook(rows, path):
                 value = "; ".join(value)
             if key == "amount" and value:
                 value = Decimal(value)
+            if isinstance(value, str):
+                value = INVALID_XML_TEXT.sub("\ufffd", value)
             values.append(value)
         for sheet in ([bills, review] if row["status"] == "review" else [bills]):
             sheet.append(values)

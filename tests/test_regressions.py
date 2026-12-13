@@ -42,6 +42,31 @@ class RegressionTests(unittest.TestCase):
     def test_negative_credit(self):
         self.assertEqual(parse(BILL.replace("143.22", "-12.34"))["amount"], "-12.34")
 
+    def test_explicit_canadian_currency_and_strict_date(self):
+        canadian = BILL.replace("USD", "cad")
+        self.assertEqual(parse(canadian)["currency"], "CAD")
+        self.assertEqual(parse(canadian)["status"], "accepted")
+        self.assertEqual(parse(canadian.replace("2026-02-10", "2026-W07-2"))["status"], "review")
+
+    def test_control_character_is_review_and_exportable(self):
+        import csv
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            malformed, credit = root / "malformed.txt", root / "credit.txt"
+            malformed.write_text(BILL.replace("Example Energy", "Example\x00Energy"))
+            credit.write_text(BILL.replace("A123", "C123").replace("143.22", "-12.34"))
+            out = root / "report"
+            self.assertEqual(write_reports([malformed, credit], out), 2)
+            workbook = load_workbook(out / "report.xlsx")
+            try:
+                self.assertIn("invalid_provider_text", workbook["Review"]["J2"].value)
+                self.assertEqual(workbook["Bills"]["E3"].value, -12.34)
+            finally:
+                workbook.close()
+            with (out / "bills.csv").open(newline="", encoding="utf-8") as stream:
+                self.assertEqual(list(csv.DictReader(stream))[1]["amount"], "-12.34")
+
     def test_equivalent_months_are_same_identity(self):
         rows = self.batch([BILL, BILL.replace("Jan 2026", "2026-01").replace("143.22", "22.00")])
         self.assertEqual([r["status"] for r in rows], ["review", "review"])
