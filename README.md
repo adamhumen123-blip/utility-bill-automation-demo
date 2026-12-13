@@ -1,5 +1,17 @@
 
-# Utility Bill Automation System
+# Utility Bill Automation Pro
+
+The supported development path is the local `professional` pipeline and the separate instruction-based marketplace skill at `agensi/utility-bill-automation`. Proposed marketplace price: **USD 19**. No marketplace submission or publication is authorized.
+
+Start with [User guide](docs/user-guide.md), [release validation](docs/release-checklist.md), [security](SECURITY.md), and the [draft listing](docs/marketplace-draft.md). The Python pipeline handles explicitly labelled English TXT/text PDFs, optional local OCR with mandatory review, conservative duplicate/conflict reconciliation, and CSV/JSON/Excel reports. It does not authenticate to providers or pay bills.
+
+Build the offline skill ZIP with `python scripts/package_skill.py --output dist`. This command has no network or publishing behavior. The marketplace skill does not require installing this repository or its Python dependencies.
+
+The architecture and demo description below describe the original portal concept. Those legacy adapters are not part of the validated professional product and must not be treated as production integrations.
+
+---
+
+# Original portal demonstration
 
 A modular automation system designed to log into utility provider portals, download billing statements, extract key billing data, and compile structured reports for recurring processing.
 

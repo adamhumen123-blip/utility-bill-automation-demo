@@ -4,6 +4,7 @@ from decimal import Decimal
 from datetime import date
 from pathlib import Path
 import hashlib
+from .analytics import month_key
 
 MAX_BYTES = 20 * 1024 * 1024
 
@@ -19,7 +20,7 @@ def read_bill(path):
     with pdfplumber.open(path) as pdf:
         if len(pdf.pages) > 100:
             raise ValueError("PDF exceeds 100 pages")
-        return "\n".join(page.extract_text() or "" for page in pdf.pages)
+        return "\n\f\n".join(page.extract_text() or "" for page in pdf.pages)
 
 def parse(text):
     labels = {"provider": "Provider(?: Name)?", "account": "Account(?: Number)?",
@@ -38,6 +39,8 @@ def parse(text):
         code, symbol, number = match.groups()
         inferred = code or {"€":"EUR","£":"GBP"}.get(symbol, "")
         explicit = record["currency"].upper()
+        if symbol == "$" and explicit not in {"USD", "CAD", "AUD", "NZD"}:
+            issues.append("ambiguous_dollar_currency")
         if inferred and explicit and inferred != explicit:
             issues.append("currency_conflict")
         record["currency"] = explicit or inferred
@@ -61,7 +64,7 @@ def parse(text):
 def process(paths, *, enable_ocr=False):
     records, hashes, identities = [], set(), {}
     for index, path in enumerate(paths, 1):
-        row = {"source_id": index}
+        row = {"source_id": index, "source_name": Path(path).name}
         try:
             path = Path(path)
             if path.stat().st_size > MAX_BYTES:
@@ -69,33 +72,44 @@ def process(paths, *, enable_ocr=False):
             if not path.is_file():
                 raise ValueError("Not a regular file")
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            row["source_sha256"] = digest
             raw = read_bill(path)
-            used_ocr = enable_ocr and path.suffix.lower() == ".pdf" and not raw.strip()
+            missing_page_text = path.suffix.lower() == ".pdf" and any(not p.strip() for p in raw.split("\f"))
+            used_ocr = enable_ocr and missing_page_text
             if used_ocr:
                 from .ocr import extract_scanned_pdf
                 raw = extract_scanned_pdf(path)
             row.update(parse(raw))
+            if missing_page_text and not used_ocr:
+                row["status"] = "review"
+                row["issues"].append("page_text_missing")
             if used_ocr:
                 row["status"] = "review"
                 row["issues"].append("ocr_manual_verification_required")
             if digest in hashes:
                 row["status"] = "duplicate"
                 row["issues"].append("identical_file")
-            elif row["status"] == "accepted":
+            if all(row.get(k) for k in ("provider", "account", "period")):
                 key = tuple(row[k].casefold() for k in ("provider","account","period"))
-                previous = identities.get(key)
-                if previous is not None:
-                    if previous["status"] == "accepted" and all(previous[k] == row[k] for k in ("amount","currency","due_date","usage")):
-                        row["status"] = "duplicate"
-                        row["issues"].append("matching_bill")
-                    else:
-                        for item in (previous, row):
-                            item["status"] = "review"
-                            item["issues"].append("conflicting_bill")
-                else:
-                    identities[key] = row
+                key = key[:2] + (month_key(row["period"]) or key[2],)
+                identities.setdefault(key, []).append(row)
             hashes.add(digest)
         except Exception as exc:
             row.update(status="review", issues=["read_error:" + type(exc).__name__])
         records.append(row)
+    # Reconcile whole groups, including records that already require review.
+    # Otherwise a later conflict could leave an earlier duplicate accepted.
+    material = ("amount", "currency", "due_date", "usage")
+    for group in identities.values():
+        if len(group) < 2:
+            continue
+        signatures = {tuple(r.get(k, "") for k in material) for r in group}
+        if len(signatures) > 1 or any(r["status"] == "review" for r in group):
+            for row in group:
+                row["status"] = "review"
+                row["issues"] = sorted(set(row["issues"] + ["conflicting_bill"]))
+        else:
+            for row in group[1:]:
+                row["status"] = "duplicate"
+                row["issues"] = sorted(set(row["issues"] + ["matching_bill"]))
     return records

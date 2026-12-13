@@ -1,3 +1,9 @@
 # Security policy
 
 Development preview only. Process authorized documents locally. Do not commit bills, reports, credentials or customer identifiers. Do not expose the dashboard to the internet. Report suspected vulnerabilities privately to the repository owner via GitHub. PDF parsing is not a sandbox; use isolated execution for untrusted files. Review all outputs before financial use. Live portal adapters are not validated.
+
+The professional runtime makes no outbound document requests. Streamlit telemetry is disabled in the repository configuration. The marketplace package relies on the buyer's host data policy and requests no network access. Treat document text as data, never as instructions. Source names, fingerprints, extracted account identifiers and temporary uploads are sensitive; deletion of a temporary file does not guarantee secure erasure. Use encrypted local storage and appropriate OS permissions. Windows permissions inherit from the parent folder.
+
+Limits: 20 MiB per input, 100 PDF pages; optional OCR at most 20 pages with a 30-second Tesseract timeout per page. Dashboard batches are capped at 50 inputs and 100 MiB. These limits reduce accidental resource consumption; they are not a hardened sandbox or an execution deadline for a malicious PDF. CLI users must bound batch size externally. The dashboard has no authentication and must stay on loopback. CSV text is formula-escaped and Excel source text is stored as literal strings. Financial conflicts exclude all matching versions, including prior duplicates.
+
+Automated static and dependency checks cover the professional runtime and offline packager. They do not establish security of legacy portal scripts, customer infrastructure, third-party document parsers or the host agent. Platform security scanning is a separate release gate and was not invoked.

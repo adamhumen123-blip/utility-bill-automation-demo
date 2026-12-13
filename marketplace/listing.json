@@ -1,0 +1,22 @@
+{
+  "name": "Utility Bill Automation Pro",
+  "version": "1.0.0",
+  "pricing_type": "paid",
+  "price": 19,
+  "summary": "Reconcile utility bills with source references, duplicate checks and currency-separated totals.",
+  "features": [
+    "Extract billing fields and preserve source references",
+    "Detect duplicates and exclude conflicting bills from accepted totals",
+    "Prepare review queues, monthly summaries and explainable anomaly flags",
+    "Export spreadsheet-safe reports when the host supports file creation"
+  ],
+  "compatibility_note": "Instruction-based skill. Requires an agent that reads supplied text; PDF reading, OCR and file export depend on the host. The optional Python dashboard is not included.",
+  "known_limitations": "English bills; no validated real-provider accuracy, portal login, currency conversion or bill payment. OCR values need manual verification.",
+  "permissions": {
+    "tools": ["file_read", "file_write"],
+    "file_scopes": ["Only user-authorized bill inputs and requested report outputs"],
+    "hosts": [],
+    "notes": "No network calls, API keys, terminal or browser required by the package. Reading and export are host-dependent."
+  },
+  "agensi_tools": []
+}

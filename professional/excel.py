@@ -10,7 +10,7 @@ def export_workbook(rows, path):
     summary.title = "Summary"
     bills = wb.create_sheet("Bills")
     review = wb.create_sheet("Review")
-    fields = ["source_id","provider","account","period","amount","currency","due_date","usage","status","issues"]
+    fields = ["source_id","provider","account","period","amount","currency","due_date","usage","status","issues","source_name","source_sha256"]
     totals = {}
     for sheet in (bills, review):
         sheet.append(fields)
@@ -39,6 +39,16 @@ def export_workbook(rows, path):
     for code, amount in sorted(totals.items()):
         summary.append([code, amount])
         summary.cell(summary.max_row, 2).number_format = '#,##0.00'
+    from .analytics import analyze
+    insights = analyze(rows)
+    monthly = wb.create_sheet("Monthly")
+    monthly.append(["Month", "Currency", "Accepted amount (exact decimal)"])
+    for item in insights["monthly"]:
+        monthly.append([item["month"], item["currency"], item["amount"]])
+    alerts = wb.create_sheet("Alerts")
+    alerts.append(["Source ID", "Month", "Currency", "Amount", "Prior median", "Reason"])
+    for item in insights["alerts"]:
+        alerts.append([item[k] for k in ("source_id", "month", "currency", "amount", "baseline", "reason")])
     for sheet in wb:
         sheet.freeze_panes = "A2"
         sheet.sheet_view.showGridLines = False
