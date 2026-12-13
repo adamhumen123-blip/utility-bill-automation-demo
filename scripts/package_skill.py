@@ -31,10 +31,12 @@ def build(destination):
     if f'  version: "{version}"' not in entry.split("---", 2)[1].splitlines():
         raise ValueError("Skill frontmatter and listing versions must match")
     archive = destination / f"utility-bill-automation-pro-{version}.zip"
-    with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
+    # The text payload is small. Storing it directly avoids compressor and OS
+    # metadata differences between developer builds and release CI.
+    with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_STORED) as bundle:
         for item in payload:
             info = zipfile.ZipInfo(item["path"], date_time=(2026, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
             info.external_attr = 0o100644 << 16
             bundle.writestr(info, item["content"].encode("utf-8"))
     manifest = {"archive": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
